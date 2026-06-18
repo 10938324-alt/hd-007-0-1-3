@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { CheckCircle2, CircleDollarSign, Search, Star, Trophy } from 'lucide-vue-next'
+import { CheckCircle2, CircleDollarSign, Copy, Search, Star, Trophy } from 'lucide-vue-next'
 import { requestStatuses } from '../constants/serviceCatalog'
 import BidForm from './BidForm.vue'
 import ReviewForm from './ReviewForm.vue'
@@ -47,6 +47,73 @@ function hasReview(request, authorType, targetType) {
     (review) => review.requestId === request.id && review.authorType === authorType && review.targetType === targetType
   )
 }
+
+const toastMessage = ref('')
+const toastType = ref('success')
+let toastTimer = null
+
+function showToast(message, type = 'success') {
+  toastMessage.value = message
+  toastType.value = type
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
+    toastMessage.value = ''
+  }, 2400)
+}
+
+function buildShareText(request) {
+  const lines = []
+  lines.push(`【服务需求】${request.type}`)
+  lines.push(`📍位置：${request.area}`)
+  lines.push(`⏰期望时间：${request.expectedTime}`)
+  lines.push(`💰预算：${request.budget}`)
+  lines.push(`📝详情：${request.description}`)
+  if (!['matched', 'completed'].includes(request.status)) {
+    lines.push(`👤联系人：${request.ownerName}`)
+    lines.push(`📞联系方式：${request.contact}`)
+  } else {
+    lines.push(`（该需求已${requestStatuses[request.status]}，联系方式已隐藏）`)
+  }
+  return lines.join('\n')
+}
+
+function copyRequest(request) {
+  const text = buildShareText(request)
+  const suffix = ['matched', 'completed'].includes(request.status) ? '（不含联系方式）' : ''
+
+  const fallbackCopy = () => {
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.style.position = 'fixed'
+      textarea.style.left = '-9999px'
+      textarea.style.top = '0'
+      textarea.setAttribute('readonly', '')
+      document.body.appendChild(textarea)
+      textarea.focus()
+      textarea.select()
+      textarea.setSelectionRange(0, text.length)
+      const ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (ok) {
+        showToast(`已复制到剪贴板${suffix}`)
+      } else {
+        showToast('复制失败，请手动复制', 'error')
+      }
+    } catch (e) {
+      showToast('复制失败，请手动复制', 'error')
+    }
+  }
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => showToast(`已复制到剪贴板${suffix}`))
+      .catch(() => fallbackCopy())
+  } else {
+    fallbackCopy()
+  }
+}
 </script>
 
 <template>
@@ -68,7 +135,18 @@ function hasReview(request, authorType, targetType) {
           <span class="type-badge">{{ request.type }}</span>
           <h3>{{ request.area }}</h3>
         </div>
-        <span :class="['status-pill', request.status]">{{ requestStatuses[request.status] }}</span>
+        <div class="card-header-right">
+          <span :class="['status-pill', request.status]">{{ requestStatuses[request.status] }}</span>
+          <button
+            class="copy-button compact"
+            type="button"
+            :title="['matched', 'completed'].includes(request.status) ? '复制需求信息（不含联系方式）' : '复制需求信息到剪贴板'"
+            @click="copyRequest(request)"
+          >
+            <Copy :size="16" />
+            复制
+          </button>
+        </div>
       </header>
 
       <p class="description">{{ request.description }}</p>
@@ -171,5 +249,9 @@ function hasReview(request, authorType, targetType) {
     </article>
 
     <div v-if="!filteredRequests.length" class="empty-state large">没有符合筛选条件的需求。</div>
+
+    <transition name="toast-fade">
+      <div v-if="toastMessage" :class="['toast', toastType]">{{ toastMessage }}</div>
+    </transition>
   </div>
 </template>

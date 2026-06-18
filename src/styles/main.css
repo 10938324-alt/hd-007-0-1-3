@@ -755,3 +755,86 @@ dd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.card-header-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #c9d6e3;
+  background: #f5f9fc;
+  color: var(--blue);
+  font-weight: 800;
+  font-size: 0.85rem;
+  transition: all 0.15s ease;
+}
+
+.copy-button:hover {
+  border-color: var(--blue);
+  background: #e8f2fa;
+}
+
+.copy-button:active {
+  transform: translateY(1px);
+}
+
+.copy-button svg {
+  flex-shrink: 0;
+}
+
+.board-column {
+  position: relative;
+}
+
+.toast {
+  position: fixed;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  box-shadow: 0 12px 36px rgb(31 41 51 / 18%);
+  pointer-events: none;
+}
+
+.toast.success {
+  background: var(--green);
+  color: white;
+}
+
+.toast.error {
+  background: var(--red);
+  color: white;
+}
+
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: all 0.28s ease;
+}
+
+.toast-fade-enter-from {
+  opacity: 0;
+  transform: translate(-50%, -12px);
+}
+
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
